@@ -75,6 +75,15 @@ There is no durable local retry queue. If a delivery occurs while the client or 
 
 For troubleshooting, inspect `.jenkins-local/relay.err.log`, `.jenkins-local/webhook.err.log`, the GitHub delivery history, and Jenkins' Git polling log. The final route uses Smee because the attempted free tunnels encountered rate limits and rotating hostnames.
 
+## Verified automatic build
+
+On 11 December 2026 (Asia/Manila), pushing commit `a35be18f8aa1b8fcaa390834c17dd95711001d2d` to `phase-4-github-webhooks` automatically started Jenkins build **#5**. Jenkins recorded **Started by GitHub push by jpavena**, checked out that exact commit, and finished with **SUCCESS**: 31 tests, 0 failures, and 0 skipped. GitHub's push delivery and the relay's local forwarding both returned HTTP 200.
+
+- [Local build #5](http://localhost:8080/job/github-cicd-deployment-tracker/5/)
+- [Published test results](http://localhost:8080/job/github-cicd-deployment-tracker/5/testReport/)
+
+Build #4 was the manual branch initialization; build #5 is the automatic-trigger evidence. These links require the local Jenkins installation to be running and its authenticated login.
+
 ## References
 
 - [Jenkins GitHub plugin](https://plugins.jenkins.io/github/)
