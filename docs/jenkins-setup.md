@@ -63,6 +63,17 @@ To run the CI test command locally:
 
 Ordinary local development can still use `python -m unittest discover -s tests -v` without the XML reporter. `requirements-ci.txt` adds the report generator for Jenkins. Generated reports and `.venv` are ignored by Git.
 
+## Verified result
+
+On 10 December 2026 (Asia/Manila), Jenkins build **#2** completed with **SUCCESS**: 18 tests passed, 0 failed, and 0 skipped. It checked out commit `5d39859cceb2a7173d84ac87ef09fc0ce3969cea` from `phase-3-jenkins-pipeline`.
+
+- [Local build #2](http://localhost:8080/job/github-cicd-deployment-tracker/2/)
+- [Published test results](http://localhost:8080/job/github-cicd-deployment-tracker/2/testReport/)
+
+These links work on the machine running Jenkins and require its local login.
+
+The first build stopped before testing because Jenkins inherited temporary `GIT_CONFIG_*` command overrides from the shell that launched it. The launcher now removes those temporary overrides from the Jenkins process environment and restores the parent shell's values afterward. Restarting Jenkins with the corrected launcher resolved checkout, and build #2 verified the complete pipeline. This was a setup failure, not an intentionally failing application test.
+
 ## References
 
 - [Jenkins WAR installation](https://www.jenkins.io/doc/book/installing/war-file/)
