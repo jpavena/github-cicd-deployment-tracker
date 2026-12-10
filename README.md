@@ -6,11 +6,11 @@ A Python project for a GitHub-triggered Jenkins testing pipeline that reports bu
 
 ## Current status
 
-**Phase 4: GitHub-triggered Jenkins pipeline.** See [GitHub webhook setup](docs/github-webhook.md) for the active branch, webhook services, and restart instructions. See [Jenkins setup](docs/jenkins-setup.md) for the local dashboard, job configuration, and restart instructions.
+**Phase 5 in progress: Webex sender implemented; live delivery pending bot/space setup.** See [Webex setup](docs/webex-setup.md) for private configuration and sending a test notification. See [GitHub webhook setup](docs/github-webhook.md) for the active branch, webhook services, and restart instructions. See [Jenkins setup](docs/jenkins-setup.md) for the local dashboard, job configuration, and restart instructions.
 
-**Tracker logic:** The application validates build metadata and previews the plain-text notification that will later be sent to Webex. It includes unit tests for success/failure messages, invalid metadata, and command-line behavior.
+**Tracker logic:** The application validates build metadata, previews notifications, and provides a separate command to send them through Webex. It includes unit tests for success/failure messages, invalid metadata, and command-line behavior.
 
-The Jenkins pipeline checks out GitHub source, creates a Python environment, runs the unit tests, and publishes test reports. Pushes to `phase-4-github-webhooks` trigger Jenkins through a signed webhook. Actual Webex message delivery is not implemented yet. No deployment to a production server is included in the initial scope.
+The Jenkins pipeline checks out GitHub source, creates a Python environment, runs the unit tests, and publishes test reports. Pushes to `phase-4-github-webhooks` trigger Jenkins through a signed webhook. The standalone Webex sender is implemented and unit-tested; live delivery is pending credentials and space setup. Jenkins notification integration is Phase 6. No deployment to a production server is included in the initial scope.
 
 ## Planned workflow
 
@@ -29,7 +29,7 @@ GitHub push
 - Python 3.13 with pip and venv support
 - A GitHub account with repository access for collaboration
 
-Jenkins is used for pipeline builds. Webex access is needed in a later phase. Neither is needed to run local tracker previews or unit tests.
+Jenkins is used for pipeline builds. Webex bot credentials and space membership are needed for live notifications. Neither is needed to run local tracker previews or unit tests.
 
 ## Windows PowerShell setup
 
@@ -84,7 +84,7 @@ Supported metadata:
 
 Other Jenkins results, such as aborted or unstable builds, are outside the current two-status scope. They must be handled explicitly when the pipeline is implemented; unknown values are rejected rather than reported as success.
 
-The core logic lives in `app/build_result.py` and can be reused by the future Webex notification script. It does not make network requests.
+The core logic lives in `app/build_result.py` and is reused by the Webex notification script. It does not make network requests.
 
 ## macOS / Linux setup
 
@@ -117,20 +117,27 @@ github-cicd-deployment-tracker/
 |   |-- __init__.py
 |   |-- __main__.py
 |   |-- build_result.py
+|   |-- cli.py
+|   |-- webex.py
 |   `-- webhook_proxy.py
 |-- tests/
 |   |-- __init__.py
 |   |-- test_build_result.py
 |   |-- test_cli.py
-|   `-- test_webhook_proxy.py
+|   |-- test_webhook_proxy.py
+|   `-- test_webex.py
 |-- scripts/
 |   |-- .gitkeep
+|   |-- __init__.py
+|   |-- configure_webex.py
+|   |-- notify_webex.py
 |   |-- start-jenkins.ps1
 |   |-- start-webhook.ps1
 |   `-- sync_webhook.py
 |-- docs/
 |   |-- jenkins-setup.md
-|   `-- github-webhook.md
+|   |-- github-webhook.md
+|   `-- webex-setup.md
 |-- Jenkinsfile
 |-- .env.example
 |-- .gitignore
@@ -140,11 +147,11 @@ github-cicd-deployment-tracker/
 `-- README.md
 ```
 
-`scripts/start-jenkins.ps1` restarts the project-local Windows Jenkins installation. `Jenkinsfile` defines the CI stages. The tracker itself uses the standard library; `requirements-ci.txt` adds the XML test reporter for Jenkins. The Webex notification script will be added in a later phase.
+`scripts/start-jenkins.ps1` restarts the project-local Windows Jenkins installation. `Jenkinsfile` defines the CI stages. The tracker itself uses the standard library; `requirements-ci.txt` adds the XML test reporter for Jenkins. Run `python -m scripts.configure_webex` for private local setup and `python -m scripts.notify_webex --help` for the sender CLI.
 
 ## Configuration and credentials
 
-`.env.example` documents the planned `WEBEX_ACCESS_TOKEN` and `WEBEX_ROOM_ID` variables. It contains no credentials and is not automatically loaded. Later integration code will read configuration from the environment; Jenkins will supply the token through its credential store.
+`.env.example` documents the `WEBEX_ACCESS_TOKEN` and `WEBEX_ROOM_ID` variables. It contains no credentials and is not automatically loaded. The sender reads environment variables by default or a private JSON file with `--config`. Jenkins credential binding will be added in Phase 6.
 
 Do not commit tokens, local `.env` files, virtual environments, or build reports. The repository ignore rules cover these local files while allowing `.env.example` to be tracked.
 
@@ -164,7 +171,7 @@ Record actual contributions and blockers as the team works. Team members need co
 - [x] Phase 2: application behavior and meaningful unit tests
 - [x] Phase 3: Jenkins checkout and test pipeline (build #2: 18 tests passed)
 - [x] Phase 4: GitHub webhook triggers (automatic build #5: 31 tests passed)
-- [ ] Phase 5: Python Webex notification script
+- [ ] Phase 5: Python Webex notification script (implemented; live delivery pending)
 - [ ] Phase 6: success and failure notifications integrated with Jenkins
 - [ ] Phase 7: configuration and API error handling
 - [ ] Phase 8: end-to-end success, failure, and recovery checks
