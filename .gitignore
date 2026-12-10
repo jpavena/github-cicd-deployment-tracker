@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project-local secrets and generated test reports
+.env.*
+!.env.example
+reports/
+test-results/
+junit.xml
+
+# Local Jenkins runtime, credentials, logs, and workspaces
+.jenkins-local/
