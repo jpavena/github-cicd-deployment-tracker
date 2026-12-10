@@ -1,15 +1,15 @@
 # Jenkins pipeline setup (Phase 3)
 
-The pipeline loads `Jenkinsfile` from GitHub, checks out that branch into a clean workspace, creates a Python virtual environment, installs CI dependencies, runs the unit tests, and publishes JUnit XML test results. This phase uses a manually started Jenkins build. GitHub webhook triggers and Webex delivery are later phases.
+The pipeline loads `Jenkinsfile` from GitHub, checks out that branch into a clean workspace, creates a Python virtual environment, installs CI dependencies, runs the unit tests, and publishes JUnit XML test results. Phase 3 was verified with a manually started Jenkins build. Phase 4 now adds automatic push triggers; see [GitHub webhook setup](github-webhook.md). Webex delivery is a later phase.
 
 ## Prerequisites
 
 - Jenkins LTS with a supported Java runtime. The project-local installation uses Jenkins 2.580.3 and Java 21.
 - Git and Python 3.13 available on the build machine's PATH. On Windows the pipeline uses `python`; on Linux/macOS it uses `python3`.
-- The Pipeline, Git, JUnit, and Pipeline Stage View plugins and their dependencies.
+- The Pipeline, Git, JUnit, and Pipeline Stage View, and GitHub plugins and their dependencies.
 - Outbound access to GitHub and PyPI.
 
-The Windows lab runs one build at a time on Jenkins' built-in node. It is bound to `127.0.0.1:8080` and requires login. This is a local, single-machine assessment setup; a shared installation should use a separate build agent. GitHub cannot deliver webhooks to localhost until the Phase 4 connectivity setup is completed.
+The Windows lab runs one build at a time on Jenkins' built-in node. It is bound to `127.0.0.1:8080` and requires login. This is a local, single-machine assessment setup; a shared installation should use a separate build agent. The Phase 4 gateway forwards signed webhook deliveries to Jenkins without exposing the dashboard.
 
 ## This machine's portable installation
 
@@ -38,7 +38,7 @@ The script starts the existing installation in the background without changing t
 5. Create a **Pipeline** job named `github-cicd-deployment-tracker`.
 6. Choose **Pipeline script from SCM**, then **Git**.
 7. Set the repository URL to `https://github.com/jpavena/github-cicd-deployment-tracker.git`. Public read-only checkout needs no GitHub credential.
-8. Set the branch specifier to `*/phase-3-jenkins-pipeline` and the script path to `Jenkinsfile`.
+8. Set the branch specifier to `*/phase-4-github-webhooks` and the script path to `Jenkinsfile`.
 9. Save the job and choose **Build Now**.
 
 The feature branch contains the implementation; `main` initially contains only the repository starter files. After a reviewed merge, change the branch specifier to `*/main`.

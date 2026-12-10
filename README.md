@@ -6,11 +6,11 @@ A Python project for a GitHub-triggered Jenkins testing pipeline that reports bu
 
 ## Current status
 
-**Phase 3: Jenkins test pipeline.** See [Jenkins setup](docs/jenkins-setup.md) for the local dashboard, job configuration, and restart instructions.
+**Phase 4: GitHub-triggered Jenkins pipeline.** See [GitHub webhook setup](docs/github-webhook.md) for the active branch, webhook services, and restart instructions. See [Jenkins setup](docs/jenkins-setup.md) for the local dashboard, job configuration, and restart instructions.
 
 **Tracker logic:** The application validates build metadata and previews the plain-text notification that will later be sent to Webex. It includes unit tests for success/failure messages, invalid metadata, and command-line behavior.
 
-The Jenkins pipeline checks out GitHub source, creates a Python environment, runs the unit tests, and publishes test reports. GitHub webhook triggers and actual Webex message delivery are not implemented yet. No deployment to a production server is included in the initial scope.
+The Jenkins pipeline checks out GitHub source, creates a Python environment, runs the unit tests, and publishes test reports. Pushes to `phase-4-github-webhooks` trigger Jenkins through a signed webhook. Actual Webex message delivery is not implemented yet. No deployment to a production server is included in the initial scope.
 
 ## Planned workflow
 
@@ -107,7 +107,7 @@ Use Python's built-in `unittest` framework. Add test modules named `test_*.py` i
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-On macOS/Linux, use `.venv/bin/python` instead. The suite covers message contents, success versus failure, full commit preservation, invalid repositories and commits, build-number boundaries, URL validation, and CLI output/error behavior. Tests run locally without credentials or external services. Passing these tests verifies tracker logic, not a functioning Jenkins/Webex integration.
+On macOS/Linux, use `.venv/bin/python` instead. The suite covers message contents, success versus failure, full commit preservation, invalid repositories and commits, build-number boundaries, URL validation, and CLI output/error behavior. Tests run locally without credentials or external services. Webhook tests use a local ephemeral HTTP port and mock Jenkins; they cover signature validation, branch filtering, restricted paths, and upstream errors. Passing these tests verifies tracker logic, not a functioning Jenkins/Webex integration.
 
 ## Project structure
 
@@ -116,16 +116,21 @@ github-cicd-deployment-tracker/
 |-- app/
 |   |-- __init__.py
 |   |-- __main__.py
-|   `-- build_result.py
+|   |-- build_result.py
+|   `-- webhook_proxy.py
 |-- tests/
 |   |-- __init__.py
 |   |-- test_build_result.py
-|   `-- test_cli.py
+|   |-- test_cli.py
+|   `-- test_webhook_proxy.py
 |-- scripts/
 |   |-- .gitkeep
-|   `-- start-jenkins.ps1
+|   |-- start-jenkins.ps1
+|   |-- start-webhook.ps1
+|   `-- sync_webhook.py
 |-- docs/
-|   `-- jenkins-setup.md
+|   |-- jenkins-setup.md
+|   `-- github-webhook.md
 |-- Jenkinsfile
 |-- .env.example
 |-- .gitignore
