@@ -54,7 +54,8 @@ The computer, internet connection, Jenkins, gateway, and Smee client must stay r
    ```
 
 5. Configure Jenkins SCM to watch `*/phase-4-github-webhooks` and enable **GitHub hook trigger for GITScm polling**. A first manual pipeline build also installs the trigger declared in `Jenkinsfile`.
-6. Run `scripts/start-webhook.ps1`. It creates a Smee channel if absent and registers the hook.
+6. Run one manual build after selecting or changing the SCM branch. Jenkins polling uses SCM metadata from the last build; without this initialization it can continue checking the previous branch.
+7. Run `scripts/start-webhook.ps1`. It creates a Smee channel if absent and registers the hook, then push a new commit to verify an automatic build.
 
 Use one active relay client per demonstration. If moving an existing setup to another machine, transfer its local configuration privately and stop the old client so it does not continue forwarding the same events. Runtime files and credentials are not cloned from GitHub.
 
