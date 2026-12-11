@@ -6,7 +6,7 @@ A Python project for a GitHub-triggered Jenkins testing pipeline that reports bu
 
 ## Current status
 
-**Phase 6 in progress: Jenkins now calls the Webex sender after successful or failed builds; live pipeline verification is pending.** See [Webex setup](docs/webex-setup.md) for private configuration and sending a test notification. See [GitHub webhook setup](docs/github-webhook.md) for the active branch, webhook services, and restart instructions. See [Jenkins setup](docs/jenkins-setup.md) for the local dashboard, job configuration, and restart instructions.
+**Phase 6 complete: Jenkins automatically sends Webex SUCCESS and FAILURE notifications, verified with builds #8 and #9.** See [Webex setup](docs/webex-setup.md) for private configuration and sending a test notification. See [GitHub webhook setup](docs/github-webhook.md) for the active branch, webhook services, and restart instructions. See [Jenkins setup](docs/jenkins-setup.md) for the local dashboard, job configuration, and restart instructions.
 
 **Tracker logic:** The application validates build metadata, previews notifications, and provides a separate command to send them through Webex. It includes unit tests for success/failure messages, invalid metadata, and command-line behavior.
 
@@ -173,7 +173,7 @@ Record actual contributions and blockers as the team works. Team members need co
 - [x] Phase 3: Jenkins checkout and test pipeline (build #2: 18 tests passed)
 - [x] Phase 4: GitHub webhook triggers (automatic build #5: 31 tests passed)
 - [x] Phase 5: Python Webex notification script (live build #7 notification accepted by Webex)
-- [ ] Phase 6: success and failure notifications integrated with Jenkins
+- [x] Phase 6: success and failure notifications integrated with Jenkins (builds #8 and #9)
 - [ ] Phase 7: configuration and API error handling
 - [ ] Phase 8: end-to-end success, failure, and recovery checks
 - [ ] Phase 9: stabilization and fresh-clone setup verification

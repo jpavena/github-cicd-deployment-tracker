@@ -42,7 +42,14 @@ The parameter defaults to false, including normal GitHub-triggered builds. It te
 
 ## Verification
 
-Live pipeline verification is pending. Phase 5 already verified the standalone sender and its visible Webex message.
+Verified on December 11, 2026 (Asia/Manila), using commit `30d58fd8952ed2457553f31a03614b7aa8944d84`:
+
+| Build | Trigger | Result | Tests | Webex API result |
+| --- | --- | --- | --- | --- |
+| [#8](http://localhost:8080/job/github-cicd-deployment-tracker/8/) | GitHub push | SUCCESS | 47 passed | Notification created |
+| [#9](http://localhost:8080/job/github-cicd-deployment-tracker/9/) | Manual, VERIFY_FAILURE=true | FAILURE (intentional verification stage) | 47 passed | Notification created |
+
+Jenkins validated the Declarative Pipeline syntax. Both build logs confirmed credential masking, contained no saved Webex secret values, and reported successful message creation. The live checks verify API acceptance; inspect the Webex app for display. Phase 5's standalone message was also visually confirmed by the user. Private verification records are stored under the ignored `.jenkins-local/` directory.
 
 ## References
 
