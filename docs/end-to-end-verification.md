@@ -27,3 +27,7 @@ GitHub reported HTTP 200 for both the failure and recovery push deliveries, with
 ## Scope
 
 Phase 8 verifies a working build, a real unit-test failure, and recovery across GitHub -> Jenkins -> Webex. Phase 7 separately verified error handling and polling recovery during a stopped relay. Fresh-clone setup, final documentation review, and demo preparation remain Phase 9. Keep the local services running during demonstrations.
+
+## Final main-branch handoff
+
+On December 11, 2026 (Asia/Manila), [PR #1](https://github.com/jpavena/github-cicd-deployment-tracker/pull/1) merged the completed project into `main` at commit `929566bce58d0297007eb083cae3a523cc3aa4af`. Jenkins SCM was changed to `*/main`; the local webhook branch filter was changed to `main` and the gateway restarted. Manual initialization [build #20](http://localhost:8080/job/github-cicd-deployment-tracker/20/) passed all 69 tests and Webex accepted its SUCCESS notification. The implementation branch is retained as historical evidence. Use [the co-developer guide](co-developer-setup.md) to clone and run main.

@@ -8,6 +8,8 @@ A Python project for a GitHub-triggered Jenkins testing pipeline that reports bu
 
 **All nine building phases complete.** A separate fresh clone passed all 69 tests, dry-run notification checks, and Jenkins-format XML tests. The full CI integration and failure/recovery flow are verified on the original Windows PC. See [Webex setup](docs/webex-setup.md) for private configuration and sending a test notification. See [GitHub webhook setup](docs/github-webhook.md) for the active branch, webhook services, and restart instructions. See [Jenkins setup](docs/jenkins-setup.md) for the local dashboard, job configuration, and restart instructions.
 
+**Group handoff:** the completed project is on `main` ([merged PR #1](https://github.com/jpavena/github-cicd-deployment-tracker/pull/1)). Jenkins and the webhook both watch `main`. Its initialization build #20 passed all 69 tests and Webex accepted the SUCCESS notification. Groupmates can clone normally and follow the guide below.
+
 **New co-developer?** Start with [Set up the project on your PC](docs/co-developer-setup.md). It covers Windows installation, the correct branch, local tests, Webex, and optional Jenkins/webhooks. For presenting, use the [demo guide](docs/demo-guide.md).
 
 **Tracker logic:** The application validates build metadata, previews notifications, and provides a separate command to send them through Webex. It includes unit tests for success/failure messages, invalid metadata, and command-line behavior.
