@@ -19,6 +19,8 @@ pipeline {
 
     triggers {
         githubPush()
+        // Recover the latest unbuilt revision if the development relay misses an event.
+        pollSCM('H/2 * * * *')
     }
 
     stages {

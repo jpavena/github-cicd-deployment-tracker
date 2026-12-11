@@ -6,11 +6,11 @@ A Python project for a GitHub-triggered Jenkins testing pipeline that reports bu
 
 ## Current status
 
-**Phase 6 complete: Jenkins automatically sends Webex SUCCESS and FAILURE notifications, verified with builds #8 and #9.** See [Webex setup](docs/webex-setup.md) for private configuration and sending a test notification. See [GitHub webhook setup](docs/github-webhook.md) for the active branch, webhook services, and restart instructions. See [Jenkins setup](docs/jenkins-setup.md) for the local dashboard, job configuration, and restart instructions.
+**Phase 7 in progress: configuration validation, API error handling, and a two-minute polling fallback are implemented; live reliability checks are pending.** See [Webex setup](docs/webex-setup.md) for private configuration and sending a test notification. See [GitHub webhook setup](docs/github-webhook.md) for the active branch, webhook services, and restart instructions. See [Jenkins setup](docs/jenkins-setup.md) for the local dashboard, job configuration, and restart instructions.
 
 **Tracker logic:** The application validates build metadata, previews notifications, and provides a separate command to send them through Webex. It includes unit tests for success/failure messages, invalid metadata, and command-line behavior.
 
-The Jenkins pipeline checks out GitHub source, creates a Python environment, runs the unit tests, and publishes test reports. Pushes to `phase-4-github-webhooks` trigger Jenkins through a signed webhook. The standalone Webex sender is implemented and unit-tested; a live notification for successful Jenkins build #7 was accepted by Webex. Jenkins binds its stored Webex credentials only during post-build delivery. See [Jenkins Webex integration](docs/jenkins-webex.md). No deployment to a production server is included in the initial scope.
+The Jenkins pipeline checks out GitHub source, creates a Python environment, runs the unit tests, and publishes test reports. Pushes to `phase-4-github-webhooks` trigger Jenkins through a signed webhook. A two-minute SCM polling fallback detects the latest unbuilt revision if the relay misses a push. The standalone Webex sender is implemented and unit-tested; a live notification for successful Jenkins build #7 was accepted by Webex. Jenkins binds its stored Webex credentials only during post-build delivery. See [Jenkins Webex integration](docs/jenkins-webex.md). No deployment to a production server is included in the initial scope.
 
 ## Planned workflow
 
@@ -118,18 +118,22 @@ github-cicd-deployment-tracker/
 |   |-- __main__.py
 |   |-- build_result.py
 |   |-- cli.py
+|   |-- configuration.py
+|   |-- webhook_config.py
 |   |-- webex.py
 |   `-- webhook_proxy.py
 |-- tests/
 |   |-- __init__.py
 |   |-- test_build_result.py
 |   |-- test_cli.py
+|   |-- test_configuration.py
 |   |-- test_webhook_proxy.py
 |   `-- test_webex.py
 |-- scripts/
 |   |-- .gitkeep
 |   |-- __init__.py
 |   |-- configure_webex.py
+|   |-- check_webex.py
 |   |-- notify_webex.py
 |   |-- start-jenkins.ps1
 |   |-- start-webhook.ps1
@@ -138,7 +142,8 @@ github-cicd-deployment-tracker/
 |   |-- jenkins-setup.md
 |   |-- github-webhook.md
 |   |-- webex-setup.md
-|   `-- jenkins-webex.md
+|   |-- jenkins-webex.md
+|   `-- troubleshooting.md
 |-- Jenkinsfile
 |-- .env.example
 |-- .gitignore
@@ -155,6 +160,8 @@ github-cicd-deployment-tracker/
 `.env.example` documents the `WEBEX_ACCESS_TOKEN` and `WEBEX_ROOM_ID` variables. It contains no credentials and is not automatically loaded. The sender reads environment variables by default or a private JSON file with `--config`. Jenkins binds the Secret text credentials `webex-bot-token` and `webex-room-id` during notification delivery; it does not read the local JSON setup file.
 
 Do not commit tokens, local `.env` files, virtual environments, or build reports. The repository ignore rules cover these local files while allowing `.env.example` to be tracked.
+
+For configuration checks and recovery steps, see [Troubleshooting](docs/troubleshooting.md).
 
 ## Team workflow
 

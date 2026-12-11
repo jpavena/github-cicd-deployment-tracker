@@ -1,6 +1,6 @@
 # Jenkins Webex integration (Phase 6)
 
-The pipeline sends one Webex notification after a SUCCESS or FAILURE result using the existing Python sender. The payload contains the repository, actual checked-out commit, Jenkins build number, result, and build URL. Notifications happen automatically even when a build is started manually. GitHub pushes to the configured branch continue to trigger builds through the Phase 4 webhook.
+The pipeline sends one Webex notification after a SUCCESS or FAILURE result using the existing Python sender. The payload contains the repository, actual checked-out commit, Jenkins build number, result, and build URL. Notifications happen automatically even when a build is started manually. GitHub pushes to the configured branch continue to trigger builds through the Phase 4 webhook, with a two-minute SCM polling fallback added in Phase 7.
 
 ## Jenkins credentials
 
@@ -38,7 +38,7 @@ The parameter defaults to false, including normal GitHub-triggered builds. It te
 - ABORTED, UNSTABLE, and other unsupported results are explicitly skipped. They are never relabeled as SUCCESS.
 - A notification failure changes an otherwise successful build to UNSTABLE; an existing FAILURE stays FAILURE. The console identifies the notification problem separately.
 - No automatic delivery retries are made. After a timeout, check the space before retrying to avoid duplicate messages.
-- Python, Jenkins, the webhook relay, and outbound Webex access must be available. Restart the local services after reboot as described in the setup guides.
+- Python, Jenkins, and outbound Webex access must be available. The webhook relay enables immediate triggers; SCM polling recovers the latest missed revision. Restart the local services after reboot as described in the setup guides.
 
 ## Verification
 
@@ -49,7 +49,7 @@ Verified on December 11, 2026 (Asia/Manila), using commit `30d58fd8952ed2457553f
 | [#8](http://localhost:8080/job/github-cicd-deployment-tracker/8/) | GitHub push | SUCCESS | 47 passed | Notification created |
 | [#9](http://localhost:8080/job/github-cicd-deployment-tracker/9/) | Manual, VERIFY_FAILURE=true | FAILURE (intentional verification stage) | 47 passed | Notification created |
 
-Jenkins validated the Declarative Pipeline syntax. Both build logs confirmed credential masking, contained no saved Webex secret values, and reported successful message creation. The live checks verify API acceptance; inspect the Webex app for display. Phase 5's standalone message was also visually confirmed by the user. Private verification records are stored under the ignored `.jenkins-local/` directory.
+Jenkins validated the Declarative Pipeline syntax. Both build logs confirmed credential masking, contained no saved Webex secret values, and reported successful message creation. The user visually confirmed all three Phase 6 messages: #8 SUCCESS, #9 intentional FAILURE, and #10 recovery SUCCESS. Phase 5's standalone message was also visually confirmed by the user. Private verification records are stored under the ignored `.jenkins-local/` directory.
 
 ## References
 

@@ -1,11 +1,11 @@
 """Privately enter a bot token and select a Webex space without posting messages."""
 
 import getpass
-import json
 from pathlib import Path
 import sys
 
 from app.webex import WebexClient, WebexError
+from app.configuration import ConfigurationError, save_settings
 
 
 def main():
@@ -28,13 +28,12 @@ def main():
         if input("Save this configuration? [y/N]: ").strip().lower() != "y":
             print("Cancelled. No configuration was saved.")
             return 0
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(json.dumps({
+        save_settings(destination, {
             "WEBEX_ACCESS_TOKEN": token, "WEBEX_ROOM_ID": room["id"],
-        }, indent=2), encoding="utf-8")
+        })
         print("Webex configuration saved. No message has been sent.")
         return 0
-    except WebexError as error:
+    except (WebexError, ConfigurationError) as error:
         print(f"Setup failed: {error}", file=sys.stderr)
         return 1
     except (EOFError, KeyboardInterrupt):

@@ -3,7 +3,12 @@
 import http.client
 import json
 import os
-from pathlib import Path
+from urllib.parse import quote
+
+from app.configuration import ConfigurationError, read_settings
+
+
+MAX_RESPONSE_BYTES = 1024 * 1024
 
 
 class WebexError(Exception):
@@ -11,8 +16,8 @@ class WebexError(Exception):
 
 
 def require_value(value, name):
-    if not isinstance(value, str) or not value.strip() or any(char.isspace() for char in value.strip()):
-        raise WebexError(f"{name} must be a nonempty value without whitespace.")
+    if not isinstance(value, str) or not value.strip() or any(not 33 <= ord(char) <= 126 for char in value.strip()):
+        raise WebexError(f"{name} must be nonempty printable ASCII without whitespace.")
     return value.strip()
 
 
@@ -21,11 +26,9 @@ def load_credentials(config_path=None):
         values = os.environ
     else:
         try:
-            values = json.loads(Path(config_path).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            raise WebexError("Cannot read Webex configuration. Run python -m scripts.configure_webex.") from None
-        if not isinstance(values, dict):
-            raise WebexError("Webex configuration must be a JSON object.")
+            values = read_settings(config_path)
+        except ConfigurationError as error:
+            raise WebexError(f"{error} Run python -m scripts.configure_webex.") from None
     token = require_value(values.get("WEBEX_ACCESS_TOKEN"), "WEBEX_ACCESS_TOKEN")
     room_id = require_value(values.get("WEBEX_ROOM_ID"), "WEBEX_ROOM_ID")
     return token, room_id
@@ -47,8 +50,10 @@ class WebexClient:
             connection.request(method, path, body=body, headers=headers)
             response = connection.getresponse()
             if not 200 <= response.status < 300:
-                self._raise_http_error(response.status)
-            raw = response.read()
+                self._raise_http_error(response.status, response.getheader("Retry-After"))
+            raw = response.read(MAX_RESPONSE_BYTES + 1)
+            if len(raw) > MAX_RESPONSE_BYTES:
+                raise WebexError("Webex response exceeded the size limit. Check the space before retrying.")
         except (OSError, http.client.HTTPException):
             raise WebexError("Webex connection failed or timed out. Delivery may be uncertain; check the space before retrying.") from None
         finally:
@@ -62,13 +67,18 @@ class WebexClient:
         return data
 
     @staticmethod
-    def _raise_http_error(status):
+    def _raise_http_error(status, retry_after=None):
+        if status == 429 and isinstance(retry_after, str) and retry_after.isascii() and retry_after.isdecimal() and len(retry_after) <= 5:
+            raise WebexError(f"Webex rate limit reached. Wait at least {int(retry_after)} seconds before retrying.")
         messages = {
-            401: "Webex token is invalid or expired. Update the local token.",
+            400: "Webex rejected the request. Check the space ID and notification fields.",
+            401: "Webex token is invalid or expired. Update the local token or Jenkins webex-bot-token credential.",
             403: "Webex denied access. Check messaging permissions and bot membership in the space.",
             404: "Webex space was not found or is inaccessible to this token.",
             429: "Webex rate limit reached. Wait before retrying.",
         }
+        if status >= 500:
+            raise WebexError("Webex service is unavailable. Delivery may be uncertain; check the space before retrying.")
         raise WebexError(messages.get(status, f"Webex request failed (HTTP {status}). Check the space before retrying."))
 
     def list_rooms(self):
@@ -76,11 +86,17 @@ class WebexClient:
         data = self._request("GET", "/v1/rooms?max=100")
         rooms = data.get("items")
         if not isinstance(rooms, list) or any(
-            not isinstance(room, dict) or not isinstance(room.get("id"), str)
-            or not isinstance(room.get("title"), str) for room in rooms
+            not isinstance(room, dict) or not isinstance(room.get("id"), str) or not room["id"].strip()
+            or not isinstance(room.get("title"), str) or not room["title"].strip() for room in rooms
         ):
             raise WebexError("Webex returned an invalid space list.")
         return rooms
+
+    def check_destination(self, room_id):
+        room_id = require_value(room_id, "WEBEX_ROOM_ID")
+        data = self._request("GET", "/v1/rooms/" + quote(room_id, safe=""))
+        if data.get("id") != room_id:
+            raise WebexError("Webex did not confirm the configured destination space.")
 
     def send_message(self, room_id, text):
         room_id = require_value(room_id, "WEBEX_ROOM_ID")

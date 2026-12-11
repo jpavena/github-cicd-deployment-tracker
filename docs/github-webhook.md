@@ -13,7 +13,7 @@ GitHub push -> signed HTTPS webhook -> Smee channel
 - Repository: `jpavena/github-cicd-deployment-tracker`
 - Jenkins job: `github-cicd-deployment-tracker`
 - Jenkins SCM branch: `*/phase-4-github-webhooks`
-- Jenkinsfile trigger: `githubPush()`
+- Jenkinsfile triggers: `githubPush()` and `pollSCM('H/2 * * * *')` (fallback)
 - GitHub webhook event: `push`; content type: `application/json`; TLS verification: enabled
 - Gateway address: `127.0.0.1:8787/github-webhook`
 - Jenkins webhook destination: `127.0.0.1:8080/github-webhook/`
@@ -35,7 +35,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-webhook.ps1
 
 The second command starts or reuses the gateway and Smee client, then configures the existing repository webhook. The same Smee channel is reused across restarts. It requires GitHub CLI authentication with permission to manage this repository's webhooks. Signing secrets are never printed.
 
-The computer, internet connection, Jenkins, gateway, and Smee client must stay running while demonstrating automatic builds. Check `.jenkins-local/relay.out.log` for a successful connection and forwarded HTTP responses. Process IDs and logs are stored under `.jenkins-local/`.
+Keep the computer, internet connection, Jenkins, gateway, and Smee client running for immediate webhook builds. Polling remains available when only the relay or gateway is down. Check `.jenkins-local/relay.out.log` for a successful connection and forwarded HTTP responses. Process IDs and logs are stored under `.jenkins-local/`.
 
 ## Set up another Windows machine
 
@@ -71,7 +71,7 @@ Smee's HTTP success response to GitHub confirms relay receipt, not successful Je
 2. `.jenkins-local/relay.out.log` shows forwarding to the local gateway returned HTTP 200.
 3. Jenkins shows **Started by GitHub push**, checks out the pushed commit, and publishes passing test results.
 
-There is no durable local retry queue. If a delivery occurs while the client or Jenkins is unavailable, restore the services and redeliver it from GitHub. Repeated deliveries without a new revision do not normally create another Jenkins build because the plugin compares Git revisions.
+There is no durable local retry queue. Phase 7 adds a two-minute SCM polling fallback: while Jenkins and GitHub are reachable, it detects the latest unbuilt revision even if Smee misses a delivery. Its cause is **Started by an SCM change**, distinct from the normal GitHub push cause. It does not rebuild an unchanged revision every two minutes, guarantee one build per intermediate commit, or retry failed Webex messages. If Jenkins was offline, restore it and allow the next poll, or redeliver the webhook. Repeated deliveries without a new revision do not normally create another build because Jenkins compares revisions.
 
 For troubleshooting, inspect `.jenkins-local/relay.err.log`, `.jenkins-local/webhook.err.log`, the GitHub delivery history, and Jenkins' Git polling log. The final route uses Smee because the attempted free tunnels encountered rate limits and rotating hostnames.
 

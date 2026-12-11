@@ -3,11 +3,16 @@
 import argparse
 import hashlib
 import hmac
+import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import urllib.error
 import urllib.request
+import sys
+
+from app.configuration import ConfigurationError
+from app.webhook_config import load_webhook_settings
 
 
 JENKINS_WEBHOOK = "http://127.0.0.1:8080/github-webhook/"
@@ -55,7 +60,14 @@ class WebhookHandler(BaseHTTPRequestHandler):
         if not 0 < size <= MAX_BODY_BYTES:
             self.respond(413, "Payload must be between 1 byte and 1 MiB")
             return
-        body = self.rfile.read(size)
+        try:
+            body = self.rfile.read(size)
+        except (TimeoutError, OSError):
+            self.respond(408, "Payload read timed out")
+            return
+        if len(body) != size:
+            self.respond(400, "Incomplete payload")
+            return
         expected = b"sha256=" + hmac.new(self.server.secret, body, hashlib.sha256).hexdigest().encode()
         supplied = self.headers.get("X-Hub-Signature-256", "").encode("utf-8")
         if not hmac.compare_digest(expected, supplied):
@@ -87,7 +99,7 @@ class WebhookHandler(BaseHTTPRequestHandler):
         try:
             with urllib.request.urlopen(request, timeout=5) as response:
                 response.read(4096)
-        except (urllib.error.URLError, TimeoutError, OSError):
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
             self.respond(502, "Jenkins webhook could not be reached; redeliver after recovery")
             return
         self.respond(200, "Push event forwarded to Jenkins")
@@ -97,17 +109,26 @@ class WebhookHandler(BaseHTTPRequestHandler):
         print(f"Webhook request: {args[1] if len(args) > 1 else 'completed'}", flush=True)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path)
-    args = parser.parse_args()
-    config = json.loads(args.config.read_text(encoding="utf-8"))
-    with WebhookServer(
-        ("127.0.0.1", 8787), config["secret"], config["repository"], config["branch"]
-    ) as server:
-        print("Webhook gateway listening on 127.0.0.1:8787", flush=True)
-        server.serve_forever()
+    args = parser.parse_args(argv)
+    try:
+        config = load_webhook_settings(args.config)
+        with WebhookServer(
+            ("127.0.0.1", 8787), config["secret"], config["repository"], config["branch"]
+        ) as server:
+            print("Webhook gateway listening on 127.0.0.1:8787", flush=True)
+            server.serve_forever()
+    except ConfigurationError as error:
+        print(f"Webhook setup failed: {error}", file=sys.stderr)
+        return 1
+    except OSError:
+        print("Webhook server failed. Check whether local port 8787 is already in use.", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

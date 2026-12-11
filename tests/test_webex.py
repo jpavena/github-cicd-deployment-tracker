@@ -8,7 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from app.webex import WebexClient, WebexError, load_credentials
+from app.webex import MAX_RESPONSE_BYTES, WebexClient, WebexError, load_credentials
+from scripts.check_webex import main as check_main
 from scripts.notify_webex import main
 
 
@@ -35,6 +36,48 @@ class WebexClientTests(unittest.TestCase):
     def test_unicode_message_round_trips(self):
         self.client.send_message("room", "Build completed ✓")
         self.assertEqual(json.loads(self.connection.request.call_args.kwargs["body"])["text"], "Build completed ✓")
+
+    def test_non_ascii_and_control_character_credentials_fail_before_network(self):
+        for token in ('secret\x00', 'secret\x7f', 'token🙂'):
+            with self.subTest(token=token), self.assertRaises(WebexError) as error:
+                WebexClient(token)
+            self.assertNotIn(token, str(error.exception))
+        self.connection_type.assert_not_called()
+
+    def test_oversized_response_is_bounded_and_does_not_claim_success(self):
+        self.response.read.return_value = b'x' * (MAX_RESPONSE_BYTES + 1)
+        with self.assertRaisesRegex(WebexError, 'size limit'):
+            self.client.send_message('room', 'text')
+        self.response.read.assert_called_once_with(MAX_RESPONSE_BYTES + 1)
+
+    def test_rate_limit_reports_numeric_retry_after_without_retrying_post(self):
+        self.response.status = 429
+        self.response.getheader.return_value = '60'
+        with self.assertRaisesRegex(WebexError, '60 seconds'):
+            self.client.send_message('room', 'text')
+        self.connection.request.assert_called_once()
+
+    def test_untrusted_retry_after_is_not_echoed(self):
+        self.response.status = 429
+        self.response.getheader.return_value = 'private-server-response test-token'
+        with self.assertRaises(WebexError) as error:
+            self.client.send_message('room', 'text')
+        self.assertNotIn('private-server-response', str(error.exception))
+
+    def test_destination_check_is_read_only_and_checks_exact_room(self):
+        self.response.read.return_value = b'{"id":"room/123"}'
+        self.client.check_destination('room/123')
+        self.assertEqual(self.connection.request.call_args.args, ('GET', '/v1/rooms/room%2F123'))
+        self.response.read.return_value = b'{"id":"different-room"}'
+        with self.assertRaises(WebexError):
+            self.client.check_destination('room/123')
+
+    def test_truncated_response_is_uncertain_and_not_retried(self):
+        from http.client import IncompleteRead
+        self.response.read.side_effect = IncompleteRead(b'private-response')
+        with self.assertRaisesRegex(WebexError, 'Delivery may be uncertain'):
+            self.client.send_message('room', 'text')
+        self.connection.request.assert_called_once()
 
     def test_room_listing_uses_get_and_validates_items(self):
         self.response.read.return_value = b'{"items":[{"id":"r1","title":"Project"}]}'
@@ -110,6 +153,21 @@ class WebexConfigurationTests(unittest.TestCase):
 
 
 class NotificationCliTests(unittest.TestCase):
+    def test_check_cli_uses_credentials_without_sending_a_message(self):
+        with patch('scripts.check_webex.load_credentials', return_value=('token', 'room')), \
+             patch('scripts.check_webex.WebexClient') as client, redirect_stdout(io.StringIO()):
+            self.assertEqual(check_main([]), 0)
+        client.return_value.check_destination.assert_called_once_with('room')
+        client.return_value.send_message.assert_not_called()
+
+    def test_check_cli_reports_failure_without_success_output(self):
+        output, errors = io.StringIO(), io.StringIO()
+        with patch('scripts.check_webex.load_credentials', side_effect=WebexError('Missing settings')), \
+             redirect_stdout(output), redirect_stderr(errors):
+            self.assertEqual(check_main([]), 1)
+        self.assertEqual(output.getvalue(), '')
+        self.assertIn('Missing settings', errors.getvalue())
+
     def arguments(self):
         return ["--repository", "owner/repo", "--commit", "abc1234", "--build-number", "5",
                 "--status", "FAILURE", "--build-url", "http://localhost:8080/job/test/5/"]

@@ -116,3 +116,24 @@ class WebhookProxyTests(unittest.TestCase):
     def test_empty_secret_is_rejected(self):
         with self.assertRaises(ValueError):
             WebhookServer(("127.0.0.1", 0), "", "owner/repo", "demo")
+
+    def test_incomplete_jenkins_response_is_a_gateway_error(self):
+        with patch('app.webhook_proxy.urllib.request.urlopen') as forward:
+            forward.return_value.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b'private-response')
+            status, body = self.send()
+        self.assertEqual(status, 502)
+        self.assertNotIn(b'private-response', body)
+
+    def test_incomplete_payload_is_rejected_before_forwarding(self):
+        import socket
+        connection = http.client.HTTPConnection(*self.server.server_address, timeout=5)
+        try:
+            connection.request('POST', '/github-webhook', body=b'{}', headers={'Content-Length': '10'})
+            connection.sock.shutdown(socket.SHUT_WR)
+            with patch('app.webhook_proxy.urllib.request.urlopen') as forward:
+                response = connection.getresponse()
+                self.assertEqual(response.status, 400)
+                response.read()
+                forward.assert_not_called()
+        finally:
+            connection.close()
