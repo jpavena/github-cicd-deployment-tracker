@@ -6,7 +6,7 @@ A Python project for a GitHub-triggered Jenkins testing pipeline that reports bu
 
 ## Current status
 
-**Phase 7 complete: configuration and API errors are handled, and build #12 verified automatic polling recovery during a relay outage (69 tests passed).** See [Webex setup](docs/webex-setup.md) for private configuration and sending a test notification. See [GitHub webhook setup](docs/github-webhook.md) for the active branch, webhook services, and restart instructions. See [Jenkins setup](docs/jenkins-setup.md) for the local dashboard, job configuration, and restart instructions.
+**Phase 8 complete: GitHub-triggered builds verified a passing baseline (#13), an actual failing unit test (#14), and recovery (#15), each with Webex API acceptance.** See [Webex setup](docs/webex-setup.md) for private configuration and sending a test notification. See [GitHub webhook setup](docs/github-webhook.md) for the active branch, webhook services, and restart instructions. See [Jenkins setup](docs/jenkins-setup.md) for the local dashboard, job configuration, and restart instructions.
 
 **Tracker logic:** The application validates build metadata, previews notifications, and provides a separate command to send them through Webex. It includes unit tests for success/failure messages, invalid metadata, and command-line behavior.
 
@@ -143,7 +143,8 @@ github-cicd-deployment-tracker/
 |   |-- github-webhook.md
 |   |-- webex-setup.md
 |   |-- jenkins-webex.md
-|   `-- troubleshooting.md
+|   |-- troubleshooting.md
+|   `-- end-to-end-verification.md
 |-- Jenkinsfile
 |-- .env.example
 |-- .gitignore
@@ -173,6 +174,8 @@ For configuration checks and recovery steps, see [Troubleshooting](docs/troubles
 
 Record actual contributions and blockers as the team works. Team members need collaborator access before pushing their branches.
 
+See [Phase 8 end-to-end evidence](docs/end-to-end-verification.md) for commits, build links, and test results.
+
 ## Build milestones
 
 - [x] Phase 1: repository, local Python environment, folders, and setup instructions
@@ -182,5 +185,5 @@ Record actual contributions and blockers as the team works. Team members need co
 - [x] Phase 5: Python Webex notification script (live build #7 notification accepted by Webex)
 - [x] Phase 6: success and failure notifications integrated with Jenkins (builds #8 and #9)
 - [x] Phase 7: configuration and API error handling; relay-outage recovery verified with build #12
-- [ ] Phase 8: end-to-end success, failure, and recovery checks
+- [x] Phase 8: end-to-end success, failure, and recovery checks (builds #13, #14, and #15)
 - [ ] Phase 9: stabilization and fresh-clone setup verification
