@@ -47,6 +47,6 @@ On December 11, 2026 (Asia/Manila):
 - The live read-only Webex check confirmed credentials and destination access without sending a message.
 - Main Jenkins build [#11](http://localhost:8080/job/github-cicd-deployment-tracker/11/) passed all 69 tests and sent its SUCCESS notification using commit `b54ff4c5e8cbdfbd50015b4cd07241d694dcf9e1`.
 - An isolated verification job used the same post-build logic with an intentionally nonexistent credential ID. Check #1 became UNSTABLE after successful tests; check #2 preserved FAILURE after a deliberate pipeline failure. Neither sent a message or exposed saved secrets. Production credentials were unchanged. The verification job is disabled, with logs retained.
-- The controlled relay-outage check is pending. Its purpose is to verify an actual SCM polling trigger, not a manual build or webhook redelivery.
+- During a controlled relay outage, pushing commit `e23cb54914e42f45cd5d0c2ba05a5e620cd12144` automatically started [build #12](http://localhost:8080/job/github-cicd-deployment-tracker/12/) with cause **Started by an SCM change**. It passed all 69 tests, finished SUCCESS, and Webex confirmed notification creation. No manual build or webhook redelivery was used. The relay was restarted after verification.
 
 References: [Jenkins SCM polling triggers](https://www.jenkins.io/doc/book/pipeline/syntax/#triggers), [Webex API basics](https://developer.webex.com/docs/basics).
