@@ -32,6 +32,8 @@ The script starts the existing installation in the background without changing t
 
 ## Reproduce on another machine
 
+For a complete Windows walkthrough, including Java/WAR placement and your own first-run administrator account, follow [Co-developer setup](co-developer-setup.md#6-optional-install-your-own-local-jenkins). The runtime and credentials described above belong only to the original PC and are not downloaded by Git.
+
 1. Install a Java version supported by the selected Jenkins release and download Jenkins from its official site.
 2. Run Jenkins and finish its initial setup wizard with a private administrator account.
 3. Install the plugins listed above.

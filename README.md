@@ -6,13 +6,15 @@ A Python project for a GitHub-triggered Jenkins testing pipeline that reports bu
 
 ## Current status
 
-**Phase 8 complete: GitHub-triggered builds verified a passing baseline (#13), an actual failing unit test (#14), and recovery (#15), each with Webex API acceptance.** See [Webex setup](docs/webex-setup.md) for private configuration and sending a test notification. See [GitHub webhook setup](docs/github-webhook.md) for the active branch, webhook services, and restart instructions. See [Jenkins setup](docs/jenkins-setup.md) for the local dashboard, job configuration, and restart instructions.
+**All nine building phases complete.** A separate fresh clone passed all 69 tests, dry-run notification checks, and Jenkins-format XML tests. The full CI integration and failure/recovery flow are verified on the original Windows PC. See [Webex setup](docs/webex-setup.md) for private configuration and sending a test notification. See [GitHub webhook setup](docs/github-webhook.md) for the active branch, webhook services, and restart instructions. See [Jenkins setup](docs/jenkins-setup.md) for the local dashboard, job configuration, and restart instructions.
+
+**New co-developer?** Start with [Set up the project on your PC](docs/co-developer-setup.md). It covers Windows installation, the correct branch, local tests, Webex, and optional Jenkins/webhooks. For presenting, use the [demo guide](docs/demo-guide.md).
 
 **Tracker logic:** The application validates build metadata, previews notifications, and provides a separate command to send them through Webex. It includes unit tests for success/failure messages, invalid metadata, and command-line behavior.
 
 The Jenkins pipeline checks out GitHub source, creates a Python environment, runs the unit tests, and publishes test reports. Pushes to `phase-4-github-webhooks` trigger Jenkins through a signed webhook. A two-minute SCM polling fallback detects the latest unbuilt revision if the relay misses a push. The standalone Webex sender is implemented and unit-tested; a live notification for successful Jenkins build #7 was accepted by Webex. Jenkins binds its stored Webex credentials only during post-build delivery. See [Jenkins Webex integration](docs/jenkins-webex.md). No deployment to a production server is included in the initial scope.
 
-## Planned workflow
+## Implemented workflow
 
 ```text
 GitHub push
@@ -33,11 +35,11 @@ Jenkins is used for pipeline builds. Webex bot credentials and space membership 
 
 ## Windows PowerShell setup
 
-Clone the repository once:
+Clone the implementation branch once (`main` still contains the starter project):
 
 ```powershell
 Set-Location "$env:USERPROFILE\Downloads"
-git clone https://github.com/jpavena/github-cicd-deployment-tracker.git
+git clone --branch phase-4-github-webhooks https://github.com/jpavena/github-cicd-deployment-tracker.git
 Set-Location github-cicd-deployment-tracker
 ```
 
@@ -144,7 +146,9 @@ github-cicd-deployment-tracker/
 |   |-- webex-setup.md
 |   |-- jenkins-webex.md
 |   |-- troubleshooting.md
-|   `-- end-to-end-verification.md
+|   |-- end-to-end-verification.md
+|   |-- co-developer-setup.md
+|   `-- demo-guide.md
 |-- Jenkinsfile
 |-- .env.example
 |-- .gitignore
@@ -167,9 +171,9 @@ For configuration checks and recovery steps, see [Troubleshooting](docs/troubles
 ## Team workflow
 
 1. Create an issue for a concrete task and assign its owner.
-2. Create a feature branch from the latest `main`.
+2. Create a feature branch from the latest `phase-4-github-webhooks`, which currently contains the implementation.
 3. Implement the task and run the relevant checks locally.
-4. Open a pull request with a short explanation and validation results.
+4. Open a pull request targeting `phase-4-github-webhooks` with a short explanation and validation results. After the team merges the implementation into main, update this workflow and the Jenkins/webhook branch settings together.
 5. Ask another team member to review before merging.
 
 Record actual contributions and blockers as the team works. Team members need collaborator access before pushing their branches.
@@ -186,4 +190,4 @@ See [Phase 8 end-to-end evidence](docs/end-to-end-verification.md) for commits, 
 - [x] Phase 6: success and failure notifications integrated with Jenkins (builds #8 and #9)
 - [x] Phase 7: configuration and API error handling; relay-outage recovery verified with build #12
 - [x] Phase 8: end-to-end success, failure, and recovery checks (builds #13, #14, and #15)
-- [ ] Phase 9: stabilization and fresh-clone setup verification
+- [x] Phase 9: fresh-clone tests and XML reports verified; co-developer setup and demo guides added
