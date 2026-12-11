@@ -1,6 +1,6 @@
 # Webex notifications (Phase 5)
 
-The Python sender is implemented and tested with mocked API responses. Phase 5 remains pending until a message is successfully delivered to the chosen Webex space. Jenkins does not send messages yet; automatic build-result notifications are Phase 6.
+Phase 5 is complete. On December 11, 2026 (Asia/Manila), the standalone Python sender successfully posted a notification for Jenkins build #7 (SUCCESS, commit `dbacde1c20730d15d87be1bc7182b02810933c7c`) to the configured project space. Webex returned a successful response containing a message ID, and the CLI exited with code 0. The build record reports 47 tests passed. The user also confirmed the message was visible in the Webex app. Automatic Jenkins notifications are implemented in Phase 6; see [Jenkins Webex integration](jenkins-webex.md).
 
 ## Create the bot and space
 
@@ -20,7 +20,7 @@ cd "$env:USERPROFILE\Downloads\github-cicd-deployment-tracker"
 .\.venv\Scripts\python.exe -m scripts.configure_webex
 ```
 
-Paste the bot token at the hidden prompt, choose the project space from the numbered list, and confirm saving. Setup queries up to 100 accessible spaces and stores the token and room ID in `.jenkins-local/webex-config.json`, which is ignored by Git. No message is sent during setup. The local JSON file is plaintext: do not share it, record it, or force-add it to Git. Jenkins will use its credential store in Phase 6.
+Paste the bot token at the hidden prompt, choose the project space from the numbered list, and confirm saving. Setup queries up to 100 accessible spaces and stores the token and room ID in `.jenkins-local/webex-config.json`, which is ignored by Git. No message is sent during setup. The local JSON file is plaintext: do not share it, record it, or force-add it to Git. Jenkins uses its own credential store; see [Jenkins Webex integration](jenkins-webex.md).
 
 If the bot's space is absent, confirm it was added to that space and rerun setup. No accessible spaces usually means the bot has not joined any space. A 401 response means the token is invalid or expired. Personal developer tokens may work for a quick test but expire after 12 hours; a dedicated bot is preferable for this notification identity.
 
