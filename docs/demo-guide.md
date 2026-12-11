@@ -2,7 +2,7 @@
 
 ## Before presenting
 
-1. Use branch `phase-4-github-webhooks` and run `git status`; preserve any uncommitted work.
+1. Use branch `main` and run `git status`; preserve any uncommitted work.
 2. If Jenkins is stopped, run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-jenkins.ps1`. Wait for `http://localhost:8080` to load.
 3. Run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-webhook.ps1` to start or reuse the configured relay.
 4. Run `.\.venv\Scripts\python.exe -m scripts.check_webex --config .jenkins-local/webex-config.json`. This checks local settings without posting; Jenkins has its own saved credentials.
@@ -43,4 +43,4 @@ To demonstrate a controlled pipeline failure, run with `VERIFY_FAILURE` checked.
 
 ## Handoff
 
-Send your co-developer [Set up the project on your PC](co-developer-setup.md). The complete implementation is on `phase-4-github-webhooks`; main remains the starter branch until team review and merge. No private credentials or runtime files are included in Git. The nine building phases do not replace any separate written report, video, or submission requirements in the assessment.
+Send your co-developer [Set up the project on your PC](co-developer-setup.md). The complete implementation is on `main`, which is also watched by Jenkins and the webhook. No private credentials or runtime files are included in Git. The nine building phases do not replace any separate written report, video, or submission requirements in the assessment.

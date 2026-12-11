@@ -2,7 +2,7 @@
 
 Start here if you are joining the project. This guide uses PowerShell and Python 3.13, matching the tested Windows environment.
 
-**Clone branch `phase-4-github-webhooks`.** Despite its name, it contains the completed phases. `main` still contains the starter project. These instructions remain on that branch until the team reviews and merges it.
+**Clone branch `main`.** It contains the completed project. Jenkins and the webhook watch this branch; create a separate feature branch for your changes.
 
 ## Choose what you need
 
@@ -36,19 +36,19 @@ The repository is public, so cloning does not require write access. Accept the r
 
 ```powershell
 Set-Location "$env:USERPROFILE\Downloads"
-git clone --branch phase-4-github-webhooks https://github.com/jpavena/github-cicd-deployment-tracker.git
+git clone --branch main https://github.com/jpavena/github-cicd-deployment-tracker.git
 Set-Location github-cicd-deployment-tracker
 git branch --show-current
 ```
 
-Expected branch: `phase-4-github-webhooks`.
+Expected branch: `main`.
 
 If you already cloned it, enter that folder and run `git status` first. Commit or otherwise preserve your edits before switching branches. Then:
 
 ```powershell
 git fetch origin
-git switch phase-4-github-webhooks
-git pull --ff-only origin phase-4-github-webhooks
+git switch main
+git pull --ff-only origin main
 ```
 
 Run the remaining commands from the repository root. Do not clone into an existing nonempty folder.
@@ -145,7 +145,7 @@ Prepare this layout inside your clone:
    | Definition | Pipeline script from SCM |
    | SCM | Git |
    | Repository URL | `https://github.com/jpavena/github-cicd-deployment-tracker.git` |
-   | Branch specifier | `*/phase-4-github-webhooks` |
+   | Branch specifier | `*/main` |
    | Script path | `Jenkinsfile` |
 
 9. Save and choose **Build Now**. After the first run, use **Build with Parameters**, keeping `VERIFY_FAILURE` unchecked. Expect 69 passing tests and a SUCCESS notification. Check Console Output if the result is UNSTABLE; that usually means notification delivery needs attention.
@@ -162,15 +162,15 @@ For a separate full demonstration, install [Node.js](https://nodejs.org/en/downl
 
 Coordinate with the repository owner first: adding a hook affects the shared repository and requires webhook-management permission. Use your own Smee channel, signing secret, and hook ID. Do not copy the original PC's `.jenkins-local` directory or hook ID into a parallel installation; the synchronization script would update the existing hook. Both Jenkins installations may otherwise send messages for the same shared-branch push.
 
-If you cannot manage webhooks, keep the two-minute polling trigger or ask the repository owner to configure a separate hook. Pushes on a personal feature branch do not trigger the team's job, which watches `phase-4-github-webhooks`. A fork or different branch requires coordinated changes to Jenkins SCM, `TRACKER_REPOSITORY` in Jenkinsfile, and webhook repository/branch settings.
+If you cannot manage webhooks, keep the two-minute polling trigger or ask the repository owner to configure a separate hook. Pushes on a personal feature branch do not trigger the team's job, which watches `main`. A fork or different branch requires coordinated changes to Jenkins SCM, `TRACKER_REPOSITORY` in Jenkinsfile, and webhook repository/branch settings.
 
 ## 8. Collaborate and restart safely
 
 Start your work from the current implementation branch:
 
 ```powershell
-git switch phase-4-github-webhooks
-git pull --ff-only origin phase-4-github-webhooks
+git switch main
+git pull --ff-only origin main
 git switch -c feature/your-change
 # Edit files, then run the 69-test suite.
 git add <specific-files-you-changed>
@@ -178,7 +178,7 @@ git commit -m "Describe the change"
 git push -u origin feature/your-change
 ```
 
-Replace the angle-bracket placeholder before running `git add`. Open a pull request targeting **phase-4-github-webhooks** until the project is merged into main. Do not force-push shared branches. Jenkins currently builds the integration branch, not every PR automatically.
+Replace the angle-bracket placeholder before running `git add`. Open a pull request targeting **main** for team review. Do not force-push shared branches. Jenkins currently builds the integration branch, not every PR automatically.
 
 After a reboot, start your existing Jenkins, wait for its dashboard, then run the webhook launcher only if you set up the relay:
 

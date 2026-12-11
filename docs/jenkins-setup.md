@@ -41,11 +41,11 @@ For a complete Windows walkthrough, including Java/WAR placement and your own fi
 5. Create a **Pipeline** job named `github-cicd-deployment-tracker`.
 6. Choose **Pipeline script from SCM**, then **Git**.
 7. Set the repository URL to `https://github.com/jpavena/github-cicd-deployment-tracker.git`. Public read-only checkout needs no GitHub credential.
-8. Set the branch specifier to `*/phase-4-github-webhooks` and the script path to `Jenkinsfile`.
+8. Set the branch specifier to `*/main` and the script path to `Jenkinsfile`.
 9. Configure the two Webex credentials described in [Jenkins Webex integration](jenkins-webex.md).
 10. Save the job and choose **Build Now** (or **Build with Parameters** with `VERIFY_FAILURE` unchecked).
 
-The feature branch contains the implementation; `main` initially contains only the repository starter files. After a reviewed merge, change the branch specifier to `*/main`.
+The completed project is on `main`. Use `*/main` for Jenkins and `main` in the local webhook configuration. Run one manual build after changing the watched branch so Jenkins initializes its SCM metadata.
 
 ## Validate a build
 

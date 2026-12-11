@@ -12,7 +12,7 @@ A Python project for a GitHub-triggered Jenkins testing pipeline that reports bu
 
 **Tracker logic:** The application validates build metadata, previews notifications, and provides a separate command to send them through Webex. It includes unit tests for success/failure messages, invalid metadata, and command-line behavior.
 
-The Jenkins pipeline checks out GitHub source, creates a Python environment, runs the unit tests, and publishes test reports. Pushes to `phase-4-github-webhooks` trigger Jenkins through a signed webhook. A two-minute SCM polling fallback detects the latest unbuilt revision if the relay misses a push. The standalone Webex sender is implemented and unit-tested; a live notification for successful Jenkins build #7 was accepted by Webex. Jenkins binds its stored Webex credentials only during post-build delivery. See [Jenkins Webex integration](docs/jenkins-webex.md). No deployment to a production server is included in the initial scope.
+The Jenkins pipeline checks out GitHub source, creates a Python environment, runs the unit tests, and publishes test reports. Pushes to `main` trigger Jenkins through a signed webhook. A two-minute SCM polling fallback detects the latest unbuilt revision if the relay misses a push. The standalone Webex sender is implemented and unit-tested; a live notification for successful Jenkins build #7 was accepted by Webex. Jenkins binds its stored Webex credentials only during post-build delivery. See [Jenkins Webex integration](docs/jenkins-webex.md). No deployment to a production server is included in the initial scope.
 
 ## Implemented workflow
 
@@ -35,11 +35,11 @@ Jenkins is used for pipeline builds. Webex bot credentials and space membership 
 
 ## Windows PowerShell setup
 
-Clone the implementation branch once (`main` still contains the starter project):
+Clone the final project from `main`:
 
 ```powershell
 Set-Location "$env:USERPROFILE\Downloads"
-git clone --branch phase-4-github-webhooks https://github.com/jpavena/github-cicd-deployment-tracker.git
+git clone --branch main https://github.com/jpavena/github-cicd-deployment-tracker.git
 Set-Location github-cicd-deployment-tracker
 ```
 
@@ -171,9 +171,9 @@ For configuration checks and recovery steps, see [Troubleshooting](docs/troubles
 ## Team workflow
 
 1. Create an issue for a concrete task and assign its owner.
-2. Create a feature branch from the latest `phase-4-github-webhooks`, which currently contains the implementation.
+2. Create a feature branch from the latest `main`.
 3. Implement the task and run the relevant checks locally.
-4. Open a pull request targeting `phase-4-github-webhooks` with a short explanation and validation results. After the team merges the implementation into main, update this workflow and the Jenkins/webhook branch settings together.
+4. Open a pull request targeting `main` with a short explanation and validation results.
 5. Ask another team member to review before merging.
 
 Record actual contributions and blockers as the team works. Team members need collaborator access before pushing their branches.

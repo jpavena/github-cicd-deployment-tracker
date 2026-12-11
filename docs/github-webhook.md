@@ -1,6 +1,6 @@
 # GitHub push triggers (Phase 4)
 
-Pushes to `phase-4-github-webhooks` trigger Jenkins through GitHub's webhook and the Smee development relay. The Jenkins dashboard remains local. The gateway ignores pushes to other branches, including `main`, until its configuration and Jenkins' SCM branch are updated.
+Pushes to `main` trigger Jenkins through GitHub's webhook and the Smee development relay. The Jenkins dashboard remains local. The gateway ignores pushes to other branches; Jenkins and the gateway both watch `main`.
 
 ```text
 GitHub push -> signed HTTPS webhook -> Smee channel
@@ -12,7 +12,7 @@ GitHub push -> signed HTTPS webhook -> Smee channel
 
 - Repository: `jpavena/github-cicd-deployment-tracker`
 - Jenkins job: `github-cicd-deployment-tracker`
-- Jenkins SCM branch: `*/phase-4-github-webhooks`
+- Jenkins SCM branch: `*/main`
 - Jenkinsfile triggers: `githubPush()` and `pollSCM('H/2 * * * *')` (fallback)
 - GitHub webhook event: `push`; content type: `application/json`; TLS verification: enabled
 - Gateway address: `127.0.0.1:8787/github-webhook`
@@ -50,10 +50,10 @@ Keep the computer, internet connection, Jenkins, gateway, and Smee client runnin
 4. Create `.jenkins-local/webhook-config.json` privately with `repository`, `branch`, and a randomly generated `secret`. Do not use a real credential as the signing secret. For example:
 
    ```powershell
-   .\.venv\Scripts\python.exe -c "import json,secrets; from pathlib import Path; p=Path('.jenkins-local/webhook-config.json'); assert not p.exists(), 'Configuration already exists'; p.parent.mkdir(exist_ok=True); p.write_text(json.dumps({'repository':'jpavena/github-cicd-deployment-tracker','branch':'phase-4-github-webhooks','secret':secrets.token_hex(32)},indent=2))"
+   .\.venv\Scripts\python.exe -c "import json,secrets; from pathlib import Path; p=Path('.jenkins-local/webhook-config.json'); assert not p.exists(), 'Configuration already exists'; p.parent.mkdir(exist_ok=True); p.write_text(json.dumps({'repository':'jpavena/github-cicd-deployment-tracker','branch':'main','secret':secrets.token_hex(32)},indent=2))"
    ```
 
-5. Configure Jenkins SCM to watch `*/phase-4-github-webhooks` and enable **GitHub hook trigger for GITScm polling**. A first manual pipeline build also installs the trigger declared in `Jenkinsfile`.
+5. Configure Jenkins SCM to watch `*/main` and enable **GitHub hook trigger for GITScm polling**. A first manual pipeline build also installs the trigger declared in `Jenkinsfile`.
 6. Run one manual build after selecting or changing the SCM branch. Jenkins polling uses SCM metadata from the last build; without this initialization it can continue checking the previous branch.
 7. Run `scripts/start-webhook.ps1`. It creates a Smee channel if absent and registers the hook, then push a new commit to verify an automatic build.
 
