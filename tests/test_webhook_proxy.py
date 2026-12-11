@@ -90,8 +90,9 @@ class WebhookProxyTests(unittest.TestCase):
         with patch("app.webhook_proxy.urllib.request.urlopen") as forward:
             for path in ("/", "/login", "/script", "/github-webhook/?extra=1"):
                 with self.subTest(path=path):
-                    self.assertEqual(self.send(path=path)[0], 404)
-            self.assertEqual(self.send(method="GET")[0], 404)
+                    # These routes reject at the headers; no body is needed to verify routing.
+                    self.assertEqual(self.send(path=path, payload=b"")[0], 404)
+            self.assertEqual(self.send(method="GET", payload=b"")[0], 404)
             forward.assert_not_called()
 
     def test_malformed_json_and_wrong_payload_shape_are_rejected(self):
