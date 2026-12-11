@@ -40,6 +40,13 @@ Restart services using `scripts/start-jenkins.ps1` and `scripts/start-webhook.ps
 
 ## Verification
 
-The expanded local suite covers malformed settings, atomic-save failures, CLI errors, rate limits, oversized/truncated responses, credential validation, destination checks, and gateway forwarding failures. Live Jenkins and relay-outage checks are recorded here after completion.
+The expanded suite passes 69 tests covering malformed settings, atomic-save failures, CLI errors, rate limits, oversized/truncated responses, credential validation, destination checks, and gateway forwarding failures.
+
+On December 11, 2026 (Asia/Manila):
+
+- The live read-only Webex check confirmed credentials and destination access without sending a message.
+- Main Jenkins build [#11](http://localhost:8080/job/github-cicd-deployment-tracker/11/) passed all 69 tests and sent its SUCCESS notification using commit `b54ff4c5e8cbdfbd50015b4cd07241d694dcf9e1`.
+- An isolated verification job used the same post-build logic with an intentionally nonexistent credential ID. Check #1 became UNSTABLE after successful tests; check #2 preserved FAILURE after a deliberate pipeline failure. Neither sent a message or exposed saved secrets. Production credentials were unchanged. The verification job is disabled, with logs retained.
+- The controlled relay-outage check is pending. Its purpose is to verify an actual SCM polling trigger, not a manual build or webhook redelivery.
 
 References: [Jenkins SCM polling triggers](https://www.jenkins.io/doc/book/pipeline/syntax/#triggers), [Webex API basics](https://developer.webex.com/docs/basics).
