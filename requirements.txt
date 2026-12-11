@@ -1,0 +1,2 @@
+# The tracker currently uses the Python standard library only.
+# Add third-party dependencies here when an implementation requires them.
