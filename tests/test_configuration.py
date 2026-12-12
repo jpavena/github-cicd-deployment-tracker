@@ -102,6 +102,38 @@ class WebhookConfigurationTests(SettingsTestCase):
         self.assertEqual(kwargs['timeout'], 30)
         self.assertEqual(read_settings(self.path)['hook_id'], 123)
 
+    def test_deleted_hook_is_recreated_and_new_id_saved(self):
+        save_settings(self.path, self.valid())
+        missing = subprocess.CompletedProcess([], 1, stdout='', stderr='gh: Not Found (HTTP 404)')
+        created = subprocess.CompletedProcess([], 0, stdout='{"id":456}', stderr='')
+        with patch('scripts.sync_webhook.subprocess.run', side_effect=[missing, created]) as run, \
+             redirect_stdout(io.StringIO()):
+            sync_webhook.sync(self.path)
+        (patch_args, _), (post_args, post_kwargs) = run.call_args_list
+        self.assertEqual(patch_args[0][2:5], ['repos/owner/repo/hooks/123', '--method', 'PATCH'])
+        self.assertEqual(post_args[0][2:5], ['repos/owner/repo/hooks', '--method', 'POST'])
+        self.assertEqual(json.loads(post_kwargs['input'])['name'], 'web')
+        self.assertEqual(read_settings(self.path)['hook_id'], 456)
+
+    def test_other_gh_failures_are_not_treated_as_deleted_hooks(self):
+        save_settings(self.path, self.valid())
+        denied = subprocess.CompletedProcess([], 1, stdout='', stderr='gh: Forbidden (HTTP 403)')
+        with patch('scripts.sync_webhook.subprocess.run', return_value=denied) as run:
+            with self.assertRaises(ConfigurationError):
+                sync_webhook.sync(self.path)
+        run.assert_called_once()
+        self.assertEqual(read_settings(self.path)['hook_id'], 123)
+
+    def test_new_configuration_creates_hook(self):
+        config = self.valid()
+        del config['hook_id']
+        save_settings(self.path, config)
+        with patch('scripts.sync_webhook.subprocess.run') as run, redirect_stdout(io.StringIO()):
+            run.return_value = subprocess.CompletedProcess([], 0, stdout='{"id":789}', stderr='')
+            sync_webhook.sync(self.path)
+        self.assertIn('POST', run.call_args.args[0])
+        self.assertEqual(read_settings(self.path)['hook_id'], 789)
+
     def test_bad_gh_response_does_not_replace_existing_hook_id(self):
         for response in ('private-secret', '{}', '[]', '{"id":true}'):
             save_settings(self.path, self.valid())

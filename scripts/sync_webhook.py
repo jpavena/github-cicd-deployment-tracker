@@ -12,6 +12,18 @@ from app.configuration import ConfigurationError, save_settings
 from app.webhook_config import load_webhook_settings, validate_relay_url
 
 
+def call_github(endpoint, method, payload):
+    """Send a hook request through the GitHub CLI; the secret travels only on stdin."""
+    return subprocess.run(
+        ["gh", "api", endpoint, "--method", method, "--input", "-"],
+        input=json.dumps(payload), text=True, capture_output=True, timeout=30,
+    )
+
+
+def hook_was_deleted(result):
+    return result.returncode != 0 and "(HTTP 404)" in (result.stderr or "")
+
+
 def sync(config_path, prepare=False):
     config = load_webhook_settings(config_path)
     if not config.get("relay_url"):
@@ -23,22 +35,22 @@ def sync(config_path, prepare=False):
     if prepare:
         print("Webhook relay channel is ready.")
         return
-    endpoint = f"repos/{config['repository']}/hooks"
-    method = "POST"
-    if config.get("hook_id"):
-        endpoint += f"/{config['hook_id']}"
-        method = "PATCH"
+    hooks = f"repos/{config['repository']}/hooks"
     payload = {
         "active": True, "events": ["push"],
         "config": {"url": config["relay_url"], "content_type": "json",
                    "secret": config["secret"], "insecure_ssl": "0"},
     }
-    if method == "POST":
-        payload["name"] = "web"
-    result = subprocess.run(
-        ["gh", "api", endpoint, "--method", method, "--input", "-"],
-        input=json.dumps(payload), text=True, capture_output=True, timeout=30,
-    )
+    result = None
+    if config.get("hook_id"):
+        result = call_github(f"{hooks}/{config['hook_id']}", "PATCH", payload)
+        if hook_was_deleted(result):
+            # The saved hook was removed on GitHub; register a replacement instead of
+            # failing on every start until someone edits the private configuration.
+            print("Saved GitHub webhook no longer exists; creating a replacement.")
+            result = None
+    if result is None:
+        result = call_github(hooks, "POST", {**payload, "name": "web"})
     if result.returncode:
         raise ConfigurationError("GitHub webhook update failed. Check gh authentication and webhook permissions.")
     try:
