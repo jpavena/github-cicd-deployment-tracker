@@ -24,6 +24,20 @@ class BuildResult:
             raise ValueError("Status must be SUCCESS or FAILURE.")
         self._validate_build_url()
 
+    @property
+    def is_success(self):
+        return self.status == "SUCCESS"
+
+    def to_dict(self):
+    return {
+        "repository": self.repository,
+        "commit": self.commit,
+        "build_number": self.build_number,
+        "status": self.status,
+        "build_url": self.build_url,
+        "is_success": self.is_success,
+    }
+
     def _validate_build_url(self):
         try:
             url = urlsplit(self.build_url)
