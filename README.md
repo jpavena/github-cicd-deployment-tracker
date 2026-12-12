@@ -1,6 +1,5 @@
 # GitHub-Triggered CI/CD Deployment Tracker.
 
-DEMO ONLY
 
 Final project for **IT26210 - System Integration and Architecture**.
 
