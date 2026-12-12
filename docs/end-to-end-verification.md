@@ -31,3 +31,9 @@ Phase 8 verifies a working build, a real unit-test failure, and recovery across 
 ## Final main-branch handoff
 
 On December 11, 2026 (Asia/Manila), [PR #1](https://github.com/jpavena/github-cicd-deployment-tracker/pull/1) merged the completed project into `main` at commit `929566bce58d0297007eb083cae3a523cc3aa4af`. Jenkins SCM was changed to `*/main`; the local webhook branch filter was changed to `main` and the gateway restarted. Manual initialization [build #20](http://localhost:8080/job/github-cicd-deployment-tracker/20/) passed all 69 tests and Webex accepted its SUCCESS notification. The implementation branch is retained as historical evidence. Use [the co-developer guide](co-developer-setup.md) to clone and run main.
+
+## Known limitations
+
+- **Two-status notification scope:** Only `SUCCESS` and `FAILURE` Jenkins build results trigger Webex notifications; `ABORTED` and `UNSTABLE` builds are intentionally skipped and logged in the Jenkins console.
+- **Local Jenkins build URLs:** Build links reported to Webex use `http://localhost:8080/...`, which are only accessible on the machine hosting Jenkins unless exposed via a shared server.
+- **No production deployment:** The pipeline runs automated unit tests and reports build status; deploying artifacts to a production server is outside the current scope.
