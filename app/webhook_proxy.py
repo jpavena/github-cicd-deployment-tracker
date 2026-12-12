@@ -7,6 +7,7 @@ import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import re
 import urllib.error
 import urllib.request
 import sys
@@ -17,6 +18,12 @@ from app.webhook_config import load_webhook_settings
 
 JENKINS_WEBHOOK = "http://127.0.0.1:8080/github-webhook/"
 MAX_BODY_BYTES = 1024 * 1024
+LOG_SAFE_VALUE = re.compile(r"[A-Za-z0-9_.-]{1,64}")
+
+
+def log_safe(value):
+    """Return a header value only if it is short and cannot inject log lines."""
+    return value if isinstance(value, str) and LOG_SAFE_VALUE.fullmatch(value) else "-"
 
 
 def signature_for(secret, body):
@@ -120,9 +127,18 @@ class WebhookHandler(BaseHTTPRequestHandler):
             return
         self.respond(200, "Push event forwarded to Jenkins")
 
+    def log_request(self, code="-", size="-"):
+        # The event type and delivery ID are not secret and match GitHub's Recent Deliveries
+        # list. Request bodies, signatures, and all other headers stay out of the logs.
+        headers = getattr(self, "headers", None)
+        event = log_safe(headers.get("X-GitHub-Event")) if headers else "-"
+        delivery = log_safe(headers.get("X-GitHub-Delivery")) if headers else "-"
+        print(f"Webhook request: {int(code) if isinstance(code, int) else code} "
+              f"event={event} delivery={delivery}", flush=True)
+
     def log_message(self, format_string, *args):
-        # Keep request bodies, signatures, and headers out of the service logs.
-        print(f"Webhook request: {args[1] if len(args) > 1 else 'completed'}", flush=True)
+        # Only protocol errors reach here; their messages can echo request data.
+        print(f"Webhook request: {int(args[0]) if args and isinstance(args[0], int) else 'error'}", flush=True)
 
 
 def main(argv=None):

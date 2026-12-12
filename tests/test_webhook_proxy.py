@@ -28,13 +28,14 @@ class WebhookProxyTests(unittest.TestCase):
         cls.server.server_close()
         cls.worker.join()
 
-    def send(self, payload=None, event="push", path="/github-webhook/", signature=None, method="POST"):
+    def send(self, payload=None, event="push", path="/github-webhook/", signature=None, method="POST",
+             delivery="test-delivery"):
         if payload is None:
             payload = {"repository": {"full_name": "owner/repo"}, "ref": "refs/heads/demo"}
         body = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
         if signature is None:
             signature = "sha256=" + hmac.new(self.secret.encode(), body, hashlib.sha256).hexdigest()
-        headers = {"X-Hub-Signature-256": signature, "X-GitHub-Event": event, "X-GitHub-Delivery": "test-delivery"}
+        headers = {"X-Hub-Signature-256": signature, "X-GitHub-Event": event, "X-GitHub-Delivery": delivery}
         connection = http.client.HTTPConnection(*self.server.server_address, timeout=5)
         try:
             connection.request(method, path, body=body, headers=headers)
@@ -50,6 +51,22 @@ class WebhookProxyTests(unittest.TestCase):
         self.assertEqual(request.full_url, JENKINS_WEBHOOK)
         self.assertEqual(request.get_header("X-github-event"), "push")
         self.assertEqual(json.loads(request.data)["ref"], "refs/heads/demo")
+
+    def test_log_records_event_and_delivery_but_not_payload_or_signature(self):
+        with patch("app.webhook_proxy.urllib.request.urlopen"), \
+                patch("app.webhook_proxy.print", create=True) as log:
+            self.assertEqual(self.send(delivery="72d3162e-cc78-11e3-81ab-4c9367dc0958")[0], 200)
+        lines = " ".join(str(call.args[0]) for call in log.call_args_list)
+        self.assertIn("200 event=push delivery=72d3162e-cc78-11e3-81ab-4c9367dc0958", lines)
+        self.assertNotIn("sha256=", lines)
+        self.assertNotIn("refs/heads", lines)
+
+    def test_unsafe_header_values_are_not_written_to_the_log(self):
+        with patch("app.webhook_proxy.print", create=True) as log:
+            self.send(event="push forged=1", delivery="x" * 65, signature="sha256=bad")
+        lines = " ".join(str(call.args[0]) for call in log.call_args_list)
+        self.assertIn("403 event=- delivery=-", lines)
+        self.assertNotIn("forged", lines)
 
     def test_unsigned_and_invalid_signatures_never_reach_jenkins(self):
         with patch("app.webhook_proxy.urllib.request.urlopen") as forward:
