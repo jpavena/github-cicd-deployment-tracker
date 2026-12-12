@@ -33,7 +33,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-jenkins.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-webhook.ps1
 ```
 
-The second command starts or reuses the gateway and Smee client, then configures the existing repository webhook. The same Smee channel is reused across restarts. It requires GitHub CLI authentication with permission to manage this repository's webhooks. Signing secrets are never printed.
+The second command starts or reuses the gateway and Smee client, then configures the existing repository webhook. The same Smee channel is reused across restarts. If the saved hook was deleted on GitHub, the script creates a replacement and saves its new hook ID. It requires GitHub CLI authentication with permission to manage this repository's webhooks. Signing secrets are never printed.
 
 Keep the computer, internet connection, Jenkins, gateway, and Smee client running for immediate webhook builds. Polling remains available when only the relay or gateway is down. Check `.jenkins-local/relay.out.log` for a successful connection and forwarded HTTP responses. Process IDs and logs are stored under `.jenkins-local/`.
 
@@ -73,7 +73,7 @@ Smee's HTTP success response to GitHub confirms relay receipt, not successful Je
 
 There is no durable local retry queue. Phase 7 adds a two-minute SCM polling fallback: while Jenkins and GitHub are reachable, it detects the latest unbuilt revision even if Smee misses a delivery. Its cause is **Started by an SCM change**, distinct from the normal GitHub push cause. It does not rebuild an unchanged revision every two minutes, guarantee one build per intermediate commit, or retry failed Webex messages. If Jenkins was offline, restore it and allow the next poll, or redeliver the webhook. Repeated deliveries without a new revision do not normally create another build because Jenkins compares revisions.
 
-For troubleshooting, inspect `.jenkins-local/relay.err.log`, `.jenkins-local/webhook.err.log`, the GitHub delivery history, and Jenkins' Git polling log. The final route uses Smee because the attempted free tunnels encountered rate limits and rotating hostnames.
+For troubleshooting, inspect `.jenkins-local/relay.err.log`, `.jenkins-local/webhook.err.log`, the GitHub delivery history, and Jenkins' Git polling log. Each line in `.jenkins-local/webhook.out.log` has the form `Webhook request: 200 event=push delivery=<GUID>`; search GitHub's **Recent Deliveries** for that GUID to match a gateway response with a specific delivery. The final route uses Smee because the attempted free tunnels encountered rate limits and rotating hostnames.
 
 ## Verified automatic build
 
