@@ -7,6 +7,18 @@ from app.build_result import BuildResult
 
 
 class BuildResultTests(unittest.TestCase):
+    def test_is_success_property_reflects_build_status(self):
+        self.assertTrue(self.result.is_success)
+        self.assertFalse(
+            replace(self.result, status="FAILURE").is_success
+    )
+
+    def test_to_dict_returns_validated_build_metadata(self):
+        self.assertEqual(
+            self.result.to_dict()["status"],
+            "SUCCESS"
+    )
+    
     def setUp(self):
         self.result = BuildResult(
             repository="jpavena/github-cicd-deployment-tracker",
