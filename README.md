@@ -1,4 +1,4 @@
-# GitHub-Triggered CI/CD Deployment Tracker
+# GitHub-Triggered CI/CD Deployment Tracker.
 
 Final project for **IT26210 - System Integration and Architecture**.
 
