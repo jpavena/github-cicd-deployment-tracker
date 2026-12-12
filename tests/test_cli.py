@@ -56,3 +56,11 @@ class PreviewCliTests(unittest.TestCase):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
             main(self.arguments(status="UNKNOWN"))
         self.assertEqual(raised.exception.code, 2)
+
+    def test_lowercase_success_is_normalized(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            exit_code = main(self.arguments(status="success"))
+        self.assertEqual(exit_code, 0)
+        self.assertIn("CI/CD build SUCCESS", output.getvalue())
+        self.assertIn("LOCAL PREVIEW ONLY - no message was sent.", output.getvalue())

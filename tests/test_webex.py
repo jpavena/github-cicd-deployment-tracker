@@ -205,3 +205,26 @@ class NotificationCliTests(unittest.TestCase):
                 main(self.arguments() + ["--build-number", "0"])
             self.assertEqual(error.exception.code, 2)
             client.assert_not_called()
+
+    def test_send_success_status_formats_complete_notification(self):
+        args = ["--repository", "owner/repo", "--commit", "abc1234", "--build-number", "7",
+                "--status", "SUCCESS", "--build-url", "http://localhost:8080/job/test/7/"]
+        with patch("scripts.notify_webex.load_credentials", return_value=("token", "room")), \
+             patch("scripts.notify_webex.WebexClient") as client, \
+             redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main(args), 0)
+        room, text = client.return_value.send_message.call_args.args
+        self.assertEqual(room, "room")
+        self.assertIn("CI/CD build SUCCESS", text)
+        self.assertIn("Build: #7", text)
+        self.assertIn("Webex confirmed", output.getvalue())
+
+    def test_send_webex_api_error_returns_failure_without_success_message(self):
+        output, errors = io.StringIO(), io.StringIO()
+        with patch("scripts.notify_webex.load_credentials", return_value=("token", "room")), \
+             patch("scripts.notify_webex.WebexClient") as client:
+            client.return_value.send_message.side_effect = WebexError("Webex service is unavailable.")
+            with redirect_stdout(output), redirect_stderr(errors):
+                self.assertEqual(main(self.arguments()), 1)
+        self.assertEqual(output.getvalue(), "")
+        self.assertIn("Notification failed: Webex service is unavailable.", errors.getvalue())

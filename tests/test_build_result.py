@@ -77,3 +77,14 @@ class BuildResultTests(unittest.TestCase):
         for url in (" https://ci.example.com/1", "https://ci.example.com/a b", "https://ci.example.com/\n"):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 replace(self.result, build_url=url)
+
+    def test_failure_message_includes_all_traceable_build_details(self):
+        message = replace(self.result, status="FAILURE", build_number=42).format_message()
+        self.assertEqual(
+            message,
+            "CI/CD build FAILURE\n"
+            "Repository: jpavena/github-cicd-deployment-tracker\n"
+            "Commit: a1b2c3d\n"
+            "Build: #42\n"
+            "Build URL: http://localhost:8080/job/deployment-tracker/1/",
+        )
