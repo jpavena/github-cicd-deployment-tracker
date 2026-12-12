@@ -1,5 +1,7 @@
 # GitHub-Triggered CI/CD Deployment Tracker.
 
+DEMO ONLY
+
 Final project for **IT26210 - System Integration and Architecture**.
 
 A Python project for a GitHub-triggered Jenkins testing pipeline that reports build success or failure to a designated Webex Teams space.
