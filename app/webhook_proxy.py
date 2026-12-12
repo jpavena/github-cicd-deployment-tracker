@@ -19,6 +19,24 @@ JENKINS_WEBHOOK = "http://127.0.0.1:8080/github-webhook/"
 MAX_BODY_BYTES = 1024 * 1024
 
 
+def signature_for(secret, body):
+    """Return the GitHub-style ``sha256=`` HMAC signature for a payload."""
+    return "sha256=" + hmac.new(secret, body, hashlib.sha256).hexdigest()
+
+
+def verify_signature(secret, body, supplied):
+    """Check an ``X-Hub-Signature-256`` header value in constant time."""
+    if not isinstance(supplied, str) or not supplied.startswith("sha256="):
+        return False
+    return hmac.compare_digest(signature_for(secret, body).encode("ascii"), supplied.encode("utf-8"))
+
+
+def targets_branch(event, payload, branch):
+    """Return True only for a push that updates (not deletes) the watched branch."""
+    return (event == "push" and isinstance(payload, dict) and not payload.get("deleted")
+            and payload.get("ref") == f"refs/heads/{branch}")
+
+
 class WebhookServer(ThreadingHTTPServer):
     def __init__(self, address, secret, repository, branch):
         if not secret:
@@ -68,9 +86,7 @@ class WebhookHandler(BaseHTTPRequestHandler):
         if len(body) != size:
             self.respond(400, "Incomplete payload")
             return
-        expected = b"sha256=" + hmac.new(self.server.secret, body, hashlib.sha256).hexdigest().encode()
-        supplied = self.headers.get("X-Hub-Signature-256", "").encode("utf-8")
-        if not hmac.compare_digest(expected, supplied):
+        if not verify_signature(self.server.secret, body, self.headers.get("X-Hub-Signature-256")):
             self.respond(403, "Invalid webhook signature")
             return
         try:
@@ -86,7 +102,7 @@ class WebhookHandler(BaseHTTPRequestHandler):
         if event == "ping":
             self.respond(200, "Webhook signature and repository verified")
             return
-        if event != "push" or payload.get("deleted") or payload.get("ref") != f"refs/heads/{self.server.branch}":
+        if not targets_branch(event, payload, self.server.branch):
             self.respond(202, "Event does not target the configured branch")
             return
         headers = {

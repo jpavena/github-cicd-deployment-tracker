@@ -9,7 +9,9 @@ import unittest
 from unittest.mock import patch
 import urllib.error
 
-from app.webhook_proxy import JENKINS_WEBHOOK, MAX_BODY_BYTES, WebhookServer
+from app.webhook_proxy import (
+    JENKINS_WEBHOOK, MAX_BODY_BYTES, WebhookServer, signature_for, targets_branch, verify_signature,
+)
 
 
 class WebhookProxyTests(unittest.TestCase):
@@ -138,3 +140,49 @@ class WebhookProxyTests(unittest.TestCase):
                 forward.assert_not_called()
         finally:
             connection.close()
+
+
+class SignatureHelperTests(unittest.TestCase):
+    secret = b"unit-test-secret"
+    body = b'{"ref": "refs/heads/main"}'
+
+    def test_signature_matches_github_reference_value(self):
+        # Example from GitHub's "Validating webhook deliveries" documentation.
+        self.assertEqual(
+            signature_for(b"It's a Secret to Everybody", b"Hello, World!"),
+            "sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17",
+        )
+
+    def test_valid_signature_is_accepted(self):
+        self.assertTrue(verify_signature(self.secret, self.body, signature_for(self.secret, self.body)))
+
+    def test_missing_malformed_and_wrong_signatures_are_rejected(self):
+        valid = signature_for(self.secret, self.body)
+        for supplied in (None, "", valid[len("sha256="):], "sha1=" + valid[len("sha256="):],
+                         valid.upper(), valid + "0", signature_for(b"other-secret", self.body),
+                         "sha256=\u00e9"):
+            with self.subTest(supplied=supplied):
+                self.assertFalse(verify_signature(self.secret, self.body, supplied))
+
+
+class BranchFilterTests(unittest.TestCase):
+    def test_push_to_watched_branch_is_targeted(self):
+        self.assertTrue(targets_branch("push", {"ref": "refs/heads/main"}, "main"))
+
+    def test_nested_branch_names_must_match_exactly(self):
+        self.assertTrue(targets_branch("push", {"ref": "refs/heads/release/v1"}, "release/v1"))
+        self.assertFalse(targets_branch("push", {"ref": "refs/heads/release/v1"}, "release"))
+
+    def test_non_targets_are_ignored(self):
+        cases = (
+            ("pull_request", {"ref": "refs/heads/main"}),
+            ("push", {"ref": "refs/heads/feature"}),
+            ("push", {"ref": "refs/tags/main"}),
+            ("push", {"ref": "refs/heads/main", "deleted": True}),
+            ("push", {}),
+            ("push", []),
+            (None, {"ref": "refs/heads/main"}),
+        )
+        for event, payload in cases:
+            with self.subTest(event=event, payload=payload):
+                self.assertFalse(targets_branch(event, payload, "main"))
